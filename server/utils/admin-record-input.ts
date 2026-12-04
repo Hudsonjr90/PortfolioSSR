@@ -15,7 +15,6 @@ export const educationInputSchema = z.object({
   course: z.string().trim().min(1).max(200),
   type: z.string().trim().min(1).max(100),
   category: z.string().trim().min(1).max(100),
-  description: z.string().max(10000).nullable(),
   startDate: dateInput.nullable(),
   endDate: dateInput.nullable(),
   imageUrl: optionalText,

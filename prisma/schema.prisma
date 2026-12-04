@@ -103,7 +103,6 @@ model Education {
   course         String
   type           String?
   category       String?
-  description    String?   @db.Text
   startDate      DateTime?
   endDate        DateTime?
   imageUrl       String?

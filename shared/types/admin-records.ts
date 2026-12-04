@@ -4,7 +4,6 @@ export interface AdminEducation {
   course: string
   type: string | null
   category: string | null
-  description: string | null
   startDate: string | null
   endDate: string | null
   imageUrl: string | null

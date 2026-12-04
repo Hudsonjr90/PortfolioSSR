@@ -77,7 +77,6 @@ export async function getPortfolio() {
       course: education.course,
       type: education.type,
       category: education.category,
-      description: education.description,
       startDate: education.startDate,
       endDate: education.endDate,
       imageUrl: education.imageUrl,

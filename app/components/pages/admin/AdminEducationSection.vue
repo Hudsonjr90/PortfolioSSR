@@ -70,14 +70,6 @@
                 maxlength="100"
                 required
               />
-              <q-input
-                v-model="form.description"
-                outlined
-                type="textarea"
-                autogrow
-                label="Descrição"
-                maxlength="10000"
-              />
               <div class="row">
                 <q-input
                   v-model="form.startDate"
@@ -219,7 +211,6 @@ interface EducationForm {
   course: string
   type: string
   category: string
-  description: string
   startDate: string
   endDate: string
   imageUrl: string
@@ -233,7 +224,6 @@ function emptyForm(): EducationForm {
     course: '',
     type: '',
     category: '',
-    description: '',
     startDate: '',
     endDate: '',
     imageUrl: '',
@@ -282,7 +272,6 @@ function editRecord(record: AdminEducation) {
     course: record.course,
     type: record.type ?? '',
     category: record.category ?? '',
-    description: record.description ?? '',
     startDate: toDateInput(record.startDate),
     endDate: toDateInput(record.endDate),
     imageUrl: record.imageUrl ?? '',
@@ -313,7 +302,6 @@ async function saveRecord() {
     ...form,
     type: form.type,
     category: form.category,
-    description: form.description || null,
     startDate: form.startDate || null,
     endDate: form.endDate || null,
     imageUrl: form.imageUrl || null,
