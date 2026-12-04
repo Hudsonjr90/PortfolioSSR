@@ -2,10 +2,13 @@ export interface AdminEducation {
   id: string
   institution: string
   course: string
+  type: string | null
+  category: string | null
   description: string | null
   startDate: string | null
   endDate: string | null
-  logoUrl: string | null
+  imageUrl: string | null
+  certificateUrl: string | null
   sortOrder: number
 }
 
