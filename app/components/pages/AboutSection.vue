@@ -42,6 +42,10 @@
               {{ portfolio.profile.headline }}
             </p>
 
+            <p class="enter text-body1 text-primary text-position" style="--delay: 280ms">
+              Da arquitetura à implementação. Do problema à solução.
+            </p>
+
             <p class="enter text-body1 q-mb-xl" style="--delay: 280ms">
               {{ portfolio.profile.shortBio }}
             </p>
@@ -146,7 +150,7 @@
               style="--delay: 0ms"
             >
               <div class="text-overline text-primary" aria-hidden="true">Sobre mim</div>
-              Experiência que gera resultado
+              Engenharia de software com visão de produto
             </h2>
 
             <p
@@ -265,7 +269,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import profileImage from '~/assets/images/profile/my.webp'
-
 
 const { data: portfolio, pending, error } = usePortfolio()
 
@@ -545,6 +548,10 @@ const principles = [
 
 .principle-card__text p {
   min-height: 2px;
+}
+
+.text-position {
+  margin-top: -18px;
 }
 
 /* =========================================================
