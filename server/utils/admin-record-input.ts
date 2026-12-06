@@ -13,10 +13,12 @@ const dateInput = z
 export const educationInputSchema = z.object({
   institution: z.string().trim().min(1).max(200),
   course: z.string().trim().min(1).max(200),
-  description: z.string().max(10000).nullable(),
+  type: z.string().trim().min(1).max(100),
+  category: z.string().trim().min(1).max(100),
   startDate: dateInput.nullable(),
   endDate: dateInput.nullable(),
-  logoUrl: optionalText,
+  imageUrl: optionalText,
+  certificateUrl: optionalText,
   sortOrder,
 })
 

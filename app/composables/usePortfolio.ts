@@ -48,10 +48,12 @@ export interface PortfolioEducation {
   id: string
   institution: string
   course: string
-  description: string | null
+  type: string | null
+  category: string | null
   startDate: string | null
   endDate: string | null
-  logoUrl: string | null
+  imageUrl: string | null
+  certificateUrl: string | null
   sortOrder: number
 }
 

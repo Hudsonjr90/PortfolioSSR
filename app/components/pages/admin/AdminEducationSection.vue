@@ -55,12 +55,20 @@
                 required
               />
               <q-input
-                v-model="form.description"
+                v-model="form.type"
                 outlined
-                type="textarea"
-                autogrow
-                label="Descrição"
-                maxlength="10000"
+                dense
+                label="Tipo de formação"
+                maxlength="100"
+                required
+              />
+              <q-input
+                v-model="form.category"
+                outlined
+                dense
+                label="Categoria"
+                maxlength="100"
+                required
               />
               <div class="row">
                 <q-input
@@ -83,10 +91,17 @@
                 />
               </div>
               <q-input
-                v-model="form.logoUrl"
+                v-model="form.imageUrl"
                 outlined
                 dense
-                label="URL do logo (opcional)"
+                label="URL da imagem da formação"
+                maxlength="2000"
+              />
+              <q-input
+                v-model="form.certificateUrl"
+                outlined
+                dense
+                label="URL do certificado em PDF"
                 maxlength="2000"
               />
               <q-input
@@ -138,6 +153,9 @@
               <div class="col">
                 <div class="text-subtitle1 text-weight-bold">{{ record.course }}</div>
                 <div class="text-body2">{{ record.institution }}</div>
+                <div class="text-caption">
+                  {{ [record.type, record.category].filter(Boolean).join(' · ') }}
+                </div>
                 <div class="text-caption text-grey-5">
                   {{ formatDate(record.startDate) }} — {{ formatDate(record.endDate) }}
                   · ordem {{ record.sortOrder }}
@@ -191,10 +209,12 @@ import { useAdminPagination } from '~/composables/useAdminPagination'
 interface EducationForm {
   institution: string
   course: string
-  description: string
+  type: string
+  category: string
   startDate: string
   endDate: string
-  logoUrl: string
+  imageUrl: string
+  certificateUrl: string
   sortOrder: number
 }
 
@@ -202,10 +222,12 @@ function emptyForm(): EducationForm {
   return {
     institution: '',
     course: '',
-    description: '',
+    type: '',
+    category: '',
     startDate: '',
     endDate: '',
-    logoUrl: '',
+    imageUrl: '',
+    certificateUrl: '',
     sortOrder: 0,
   }
 }
@@ -248,10 +270,12 @@ function editRecord(record: AdminEducation) {
   Object.assign(form, {
     institution: record.institution,
     course: record.course,
-    description: record.description ?? '',
+    type: record.type ?? '',
+    category: record.category ?? '',
     startDate: toDateInput(record.startDate),
     endDate: toDateInput(record.endDate),
-    logoUrl: record.logoUrl ?? '',
+    imageUrl: record.imageUrl ?? '',
+    certificateUrl: record.certificateUrl ?? '',
     sortOrder: record.sortOrder,
   })
   errorMessage.value = ''
@@ -276,10 +300,12 @@ async function saveRecord() {
   successMessage.value = ''
   const body = {
     ...form,
-    description: form.description || null,
+    type: form.type,
+    category: form.category,
     startDate: form.startDate || null,
     endDate: form.endDate || null,
-    logoUrl: form.logoUrl || null,
+    imageUrl: form.imageUrl || null,
+    certificateUrl: form.certificateUrl || null,
   }
 
   try {

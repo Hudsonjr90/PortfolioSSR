@@ -97,15 +97,17 @@ model ExperienceTechnology {
 }
 
 model Education {
-  id          String    @id @default(cuid())
-  profileId   String
-  institution String
-  course      String
-  description String?   @db.Text
-  startDate   DateTime?
-  endDate     DateTime?
-  logoUrl     String?
-  sortOrder   Int       @default(0)
+  id             String    @id @default(cuid())
+  profileId      String
+  institution    String
+  course         String
+  type           String?
+  category       String?
+  startDate      DateTime?
+  endDate        DateTime?
+  imageUrl       String?
+  certificateUrl String?
+  sortOrder      Int       @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
