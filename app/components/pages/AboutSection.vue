@@ -42,15 +42,24 @@
               {{ portfolio.profile.headline }}
             </p>
 
-            <p class="enter text-body1 text-primary text-position" style="--delay: 280ms">
-              Da arquitetura à implementação. Do problema à solução.
+            <p
+              class="enter text-body1 text-primary text-position typewriter"
+              style="--delay: 280ms"
+              aria-label="Da arquitetura à implementação. Do problema à solução."
+            >
+              <span aria-hidden="true">{{ typedText }}</span>
+              <span
+                v-if="typedText && !isTypewriterDone"
+                class="typewriter__cursor"
+                aria-hidden="true"
+              ></span>
             </p>
 
             <p class="enter text-body1 q-mb-xl" style="--delay: 280ms">
               {{ portfolio.profile.shortBio }}
             </p>
 
-            <div class="enter about-sections row items-center q-gutter-sm" style="--delay: 420ms">
+            <!-- <div class="enter about-sections row items-center q-gutter-sm" style="--delay: 420ms">
               <q-btn-dropdown
                 outline
                 icon="mdi-file-document-outline"
@@ -99,12 +108,60 @@
               </q-btn-dropdown>
 
               <SocialLinksFab direction="right" class="about-actions__social" />
-            </div>
+            </div> -->
           </div>
 
           <!-- Avatar com efeito elétrico -->
           <div class="col-12 col-md-5 flex flex-center">
-            <div class="enter enter--avatar profile-avatar" style="--delay: 200ms">
+            <div
+              ref="profileAvatar"
+              class="enter enter--avatar profile-avatar"
+              :class="{ 'profile-avatar--actions-open': isAvatarActionsOpen }"
+              style="--delay: 200ms"
+              @focusin="isAvatarActionsOpen = true"
+              @mouseleave="closeAvatarActionsOnLeave"
+            >
+              <div
+                v-if="isAvatarActionsOpen && !isMobile"
+                class="profile-avatar__interaction-area"
+                aria-hidden="true"
+              ></div>
+
+              <div
+                class="profile-avatar__actions"
+                role="group"
+                aria-label="Redes sociais e currículos"
+              >
+                <a
+                  v-for="(action, index) in avatarActions"
+                  :key="action.id"
+                  class="profile-avatar__action"
+                  :style="{
+                    '--action-angle': `${55 + (70 / (avatarActions.length - 1)) * index}deg`,
+                    '--action-delay': `${Math.abs(index - (avatarActions.length - 1) / 2) * 45}ms`,
+                  }"
+                  :href="action.href"
+                  :download="action.download"
+                  :target="action.download ? undefined : '_blank'"
+                  :rel="action.download ? undefined : 'noopener noreferrer'"
+                  :aria-label="action.label"
+                  @click="isAvatarActionsOpen = false"
+                >
+                  <q-icon :name="action.icon" size="22px" aria-hidden="true" />
+                  <q-tooltip
+                    anchor="center right"
+                    self="center left"
+                    :offset="[8, 0]"
+                    :delay="250"
+                    transition-show="scale"
+                    transition-hide="fade"
+                    class="profile-avatar__tooltip"
+                  >
+                    {{ action.label }}
+                  </q-tooltip>
+                </a>
+              </div>
+
               <!-- Anel elétrico -->
               <div class="profile-avatar__electric" aria-hidden="true">
                 <span class="electric-spark electric-spark--1"></span>
@@ -117,7 +174,7 @@
 
               <div
                 class="profile-avatar__image shadow-10"
-                @mouseenter="drawPixelEffect"
+                @mouseenter="openAvatarActions"
                 @mouseleave="clearPixelEffect"
               >
                 <img
@@ -267,8 +324,9 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import profileImage from '~/assets/images/profile/my.webp'
+import { getSocialIcon, getSocialLabel, normalize } from '~/utils/global'
 
 const { data: portfolio, pending, error } = usePortfolio()
 
@@ -277,7 +335,43 @@ const { isDark } = useTheme()
 
 const activePrinciple = ref('0')
 const isAboutExpanded = ref(false)
+const isAvatarActionsOpen = ref(false)
+const profileAvatar = ref<HTMLElement | null>(null)
 const pixelCanvas = ref<HTMLCanvasElement | null>(null)
+const typedText = ref('')
+const isTypewriterDone = ref(false)
+const typewriterCopy = 'Da arquitetura à implementação. Do problema à solução.'
+
+const avatarActions = computed(() => {
+  const socialActions = (portfolio.value?.socialLinks ?? [])
+    .filter((social) => normalize(social.platform) !== 'email')
+    .sort((first, second) => (first.sortOrder ?? 0) - (second.sortOrder ?? 0))
+    .map((social) => ({
+      id: social.id,
+      href: social.url,
+      download: undefined as string | undefined,
+      icon: getSocialIcon(social.platform, social.icon),
+      label: getSocialLabel(social.platform, social.label),
+    }))
+
+  return [
+    ...socialActions,
+    {
+      id: 'resume-creative',
+      href: '/documents/HudsonKennedy.pdf',
+      download: 'HudsonKennedy.pdf',
+      icon: 'mdi-lightbulb-on-outline',
+      label: 'Baixar currículo criativo em PDF',
+    },
+    {
+      id: 'resume-ats',
+      href: '/documents/HudsonKennedyAts.pdf',
+      download: 'HudsonKennedyAts.pdf',
+      icon: 'mdi-robot-outline',
+      label: 'Baixar currículo ATS em PDF',
+    },
+  ]
+})
 
 // Reinicia a animação de entrada sempre que o hero sai e volta para a tela
 const heroRef = ref<HTMLElement | null>(null)
@@ -288,6 +382,42 @@ const aboutRef = ref<HTMLElement | null>(null)
 const { isReset: isAboutReset } = useReplayOnView(aboutRef)
 
 let pixelEffectImage: HTMLImageElement | null = null
+let typewriterTimer: number | null = null
+
+function openAvatarActions() {
+  isAvatarActionsOpen.value = true
+  drawPixelEffect()
+}
+
+function closeAvatarActionsOnLeave(event: MouseEvent) {
+  if (event.relatedTarget instanceof Node && profileAvatar.value?.contains(event.relatedTarget)) {
+    return
+  }
+
+  isAvatarActionsOpen.value = false
+}
+
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    typedText.value = typewriterCopy
+    isTypewriterDone.value = true
+    return
+  }
+
+  const characters = Array.from(typewriterCopy)
+  let index = 0
+
+  typewriterTimer = window.setInterval(() => {
+    typedText.value += characters[index] ?? ''
+    index += 1
+
+    if (index >= characters.length && typewriterTimer !== null) {
+      window.clearInterval(typewriterTimer)
+      typewriterTimer = null
+      isTypewriterDone.value = true
+    }
+  }, 35)
+})
 
 function getPixelEffectImage() {
   if (pixelEffectImage) return pixelEffectImage
@@ -354,7 +484,13 @@ function clearPixelEffect() {
   if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height)
 }
 
-onBeforeUnmount(clearPixelEffect)
+onBeforeUnmount(() => {
+  clearPixelEffect()
+
+  if (typewriterTimer !== null) {
+    window.clearInterval(typewriterTimer)
+  }
+})
 
 const principles = [
   {
@@ -554,6 +690,25 @@ const principles = [
   margin-top: -18px;
 }
 
+.typewriter {
+  min-height: 1.5em;
+}
+
+.typewriter__cursor {
+  display: inline-block;
+  height: 1em;
+  margin-left: 2px;
+  border-right: 2px solid currentColor;
+  vertical-align: text-bottom;
+  animation: typewriter-caret 0.75s step-end infinite;
+}
+
+@keyframes typewriter-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* =========================================================
    CAROUSEL MOBILE
    ========================================================= */
@@ -582,6 +737,7 @@ const principles = [
 
 .profile-avatar {
   --avatar-size: 280px;
+  --action-offset: -178px;
 
   position: relative;
   width: var(--avatar-size);
@@ -589,6 +745,81 @@ const principles = [
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.profile-avatar__interaction-area {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 430px;
+  height: 430px;
+  border-radius: 50%;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+}
+
+.profile-avatar__actions {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.profile-avatar__action {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 46px;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  border-radius: 50%;
+  background: var(--q-primary);
+  color: #fff;
+  opacity: 0;
+  pointer-events: none;
+  text-decoration: none;
+  transform:
+    translate(-50%, -50%) rotate(var(--action-angle)) translateY(var(--action-offset))
+    rotate(calc(0deg - var(--action-angle))) scale(0.35);
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease;
+  transition-delay: var(--action-delay);
+}
+
+.profile-avatar__action:hover,
+.profile-avatar__action:focus-visible {
+  color: #fff;
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.7);
+}
+
+.profile-avatar__action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.q-tooltip.profile-avatar__tooltip {
+  padding: 8px 12px;
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  border-radius: 8px;
+  background: #10232b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+}
+
+.profile-avatar--actions-open .profile-avatar__action {
+  opacity: 1;
+  pointer-events: auto;
+  transform:
+    translate(-50%, -50%) rotate(var(--action-angle)) translateY(var(--action-offset))
+    rotate(calc(0deg - var(--action-angle))) scale(1);
 }
 
 /* =========================================================
@@ -945,6 +1176,7 @@ Mobile Styles
 
   .profile-avatar {
     --avatar-size: 205px;
+    --action-offset: -136px;
 
     position: relative;
     width: var(--avatar-size);
@@ -952,6 +1184,16 @@ Mobile Styles
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .profile-avatar__action {
+    width: 42px;
+    height: 42px;
+    opacity: 1;
+    pointer-events: auto;
+    transform:
+      translate(-50%, -50%) rotate(var(--action-angle)) translateY(var(--action-offset))
+      rotate(calc(0deg - var(--action-angle))) scale(1);
   }
 
   .about-actions {
