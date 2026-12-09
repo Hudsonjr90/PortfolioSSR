@@ -49,7 +49,7 @@
             >
               <span aria-hidden="true">{{ typedText }}</span>
               <span
-                v-if="typedText && !isTypewriterDone"
+                v-if="!isTypewriterDone"
                 class="typewriter__cursor"
                 aria-hidden="true"
               ></span>
@@ -406,17 +406,35 @@ onMounted(() => {
 
   const characters = Array.from(typewriterCopy)
   let index = 0
+  let isDeleting = false
 
-  typewriterTimer = window.setInterval(() => {
-    typedText.value += characters[index] ?? ''
-    index += 1
+  const typeNextCharacter = () => {
+    if (isDeleting) {
+      index -= 1
+      typedText.value = characters.slice(0, index).join('')
 
-    if (index >= characters.length && typewriterTimer !== null) {
-      window.clearInterval(typewriterTimer)
-      typewriterTimer = null
-      isTypewriterDone.value = true
+      if (index === 0) {
+        isDeleting = false
+        typewriterTimer = window.setTimeout(typeNextCharacter, 450)
+        return
+      }
+
+      typewriterTimer = window.setTimeout(typeNextCharacter, 24)
+      return
     }
-  }, 35)
+
+    if (index < characters.length) {
+      index += 1
+      typedText.value = characters.slice(0, index).join('')
+      typewriterTimer = window.setTimeout(typeNextCharacter, 35)
+      return
+    }
+
+    isDeleting = true
+    typewriterTimer = window.setTimeout(typeNextCharacter, 1000)
+  }
+
+  typewriterTimer = window.setTimeout(typeNextCharacter, 35)
 })
 
 function getPixelEffectImage() {
@@ -488,7 +506,7 @@ onBeforeUnmount(() => {
   clearPixelEffect()
 
   if (typewriterTimer !== null) {
-    window.clearInterval(typewriterTimer)
+    window.clearTimeout(typewriterTimer)
   }
 })
 
