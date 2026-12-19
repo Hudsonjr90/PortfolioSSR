@@ -35,11 +35,19 @@
             </h1>
 
             <p
-              class="enter text-primary text-weight-medium q-mb-lg"
+              class="enter headline text-primary text-weight-medium q-mb-lg"
               :class="isMobile ? 'text-h5' : 'text-h4'"
               style="--delay: 140ms"
+              aria-live="polite"
+              aria-atomic="true"
             >
-              {{ portfolio.profile.headline }}
+              <span class="headline__window">
+                <Transition name="headline-slide" mode="out-in">
+                  <span :key="headlineIndex" class="headline__text">
+                    {{ headlineRoles[headlineIndex] }}
+                  </span>
+                </Transition>
+              </span>
             </p>
 
             <p
@@ -49,7 +57,7 @@
             >
               <span aria-hidden="true">{{ typedText }}</span>
               <span
-                v-if="typedText && !isTypewriterDone"
+                v-if="!isTypewriterDone"
                 class="typewriter__cursor"
                 aria-hidden="true"
               ></span>
@@ -341,6 +349,13 @@ const pixelCanvas = ref<HTMLCanvasElement | null>(null)
 const typedText = ref('')
 const isTypewriterDone = ref(false)
 const typewriterCopy = 'Da arquitetura à implementação. Do problema à solução.'
+const headlineRoles = [
+  'Arquiteto de Software',
+  'Engenheiro de Software',
+  'Desenvolvedor Full Stack Sênior',
+  'Soluções com IA e Cloud Computing',
+]
+const headlineIndex = ref(0)
 
 const avatarActions = computed(() => {
   const socialActions = (portfolio.value?.socialLinks ?? [])
@@ -383,6 +398,7 @@ const { isReset: isAboutReset } = useReplayOnView(aboutRef)
 
 let pixelEffectImage: HTMLImageElement | null = null
 let typewriterTimer: number | null = null
+let headlineTimer: number | null = null
 
 function openAvatarActions() {
   isAvatarActionsOpen.value = true
@@ -398,7 +414,19 @@ function closeAvatarActionsOnLeave(event: MouseEvent) {
 }
 
 onMounted(() => {
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const advanceHeadline = () => {
+      headlineIndex.value = (headlineIndex.value + 1) % headlineRoles.length
+
+      const nextDelay = headlineIndex.value === 3 ? 3000 : 2200
+      headlineTimer = window.setTimeout(advanceHeadline, nextDelay)
+    }
+
+    headlineTimer = window.setTimeout(advanceHeadline, 2200)
+  }
+
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    headlineIndex.value = 0
     typedText.value = typewriterCopy
     isTypewriterDone.value = true
     return
@@ -406,17 +434,35 @@ onMounted(() => {
 
   const characters = Array.from(typewriterCopy)
   let index = 0
+  let isDeleting = false
 
-  typewriterTimer = window.setInterval(() => {
-    typedText.value += characters[index] ?? ''
-    index += 1
+  const typeNextCharacter = () => {
+    if (isDeleting) {
+      index -= 1
+      typedText.value = characters.slice(0, index).join('')
 
-    if (index >= characters.length && typewriterTimer !== null) {
-      window.clearInterval(typewriterTimer)
-      typewriterTimer = null
-      isTypewriterDone.value = true
+      if (index === 0) {
+        isDeleting = false
+        typewriterTimer = window.setTimeout(typeNextCharacter, 450)
+        return
+      }
+
+      typewriterTimer = window.setTimeout(typeNextCharacter, 24)
+      return
     }
-  }, 35)
+
+    if (index < characters.length) {
+      index += 1
+      typedText.value = characters.slice(0, index).join('')
+      typewriterTimer = window.setTimeout(typeNextCharacter, 35)
+      return
+    }
+
+    isDeleting = true
+    typewriterTimer = window.setTimeout(typeNextCharacter, 1000)
+  }
+
+  typewriterTimer = window.setTimeout(typeNextCharacter, 35)
 })
 
 function getPixelEffectImage() {
@@ -488,7 +534,11 @@ onBeforeUnmount(() => {
   clearPixelEffect()
 
   if (typewriterTimer !== null) {
-    window.clearInterval(typewriterTimer)
+    window.clearTimeout(typewriterTimer)
+  }
+
+  if (headlineTimer !== null) {
+    window.clearTimeout(headlineTimer)
   }
 })
 
@@ -583,6 +633,39 @@ const principles = [
 
 .enter--avatar {
   animation-name: avatar-in;
+}
+
+.headline {
+  min-height: 1.25em;
+}
+
+.headline__window {
+  display: inline-block;
+  height: 1.25em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.headline__text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.headline-slide-enter-active,
+.headline-slide-leave-active {
+  transition:
+    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 520ms ease;
+}
+
+.headline-slide-enter-from {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+.headline-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-100%);
 }
 
 /* REPLAY
