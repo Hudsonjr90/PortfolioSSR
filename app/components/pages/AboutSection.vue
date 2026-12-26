@@ -55,12 +55,23 @@
               style="--delay: 280ms"
               aria-label="Da arquitetura à implementação. Do problema à solução."
             >
-              <span aria-hidden="true">{{ typedText }}</span>
-              <span
-                v-if="!isTypewriterDone"
-                class="typewriter__cursor"
-                aria-hidden="true"
-              ></span>
+              <span class="typewriter__lines" aria-hidden="true">
+                <span class="typewriter__line">
+                  {{ typedText.slice(0, typewriterFirstLine.length) }}
+                  <span
+                    v-if="!isTypewriterDone && typedText.length <= typewriterFirstLine.length"
+                    class="typewriter__cursor"
+                  ></span>
+                </span>
+                <br />
+                <span class="typewriter__line">
+                  {{ typedText.slice(typewriterFirstLine.length + 1) }}
+                  <span
+                    v-if="!isTypewriterDone && typedText.length > typewriterFirstLine.length"
+                    class="typewriter__cursor"
+                  ></span>
+                </span>
+              </span>
             </p>
 
             <p class="enter text-body1 q-mb-xl" style="--delay: 280ms">
@@ -145,7 +156,7 @@
                   :key="action.id"
                   class="profile-avatar__action"
                   :style="{
-                    '--action-angle': `${55 + (70 / (avatarActions.length - 1)) * index}deg`,
+                    '--action-angle': `${(isMobile ? 15 : 55) + ((isMobile ? 150 : 70) / (avatarActions.length - 1)) * index}deg`,
                     '--action-delay': `${Math.abs(index - (avatarActions.length - 1) / 2) * 45}ms`,
                   }"
                   :href="action.href"
@@ -348,12 +359,16 @@ const profileAvatar = ref<HTMLElement | null>(null)
 const pixelCanvas = ref<HTMLCanvasElement | null>(null)
 const typedText = ref('')
 const isTypewriterDone = ref(false)
-const typewriterCopy = 'Da arquitetura à implementação. Do problema à solução.'
+const typewriterLines = ['Da arquitetura à implementação.', 'Do problema à solução.'] as const
+const typewriterCopy = typewriterLines.join(' ')
+const typewriterFirstLine = typewriterLines[0]
 const headlineRoles = [
   'Arquiteto de Software',
+  'Cientista da Computação',
   'Engenheiro de Software',
   'Desenvolvedor Full Stack Sênior',
-  'Soluções com IA e Cloud Computing',
+  'Soluções com IA',
+  'Cloud & DevOps',
 ]
 const headlineIndex = ref(0)
 
@@ -414,16 +429,14 @@ function closeAvatarActionsOnLeave(event: MouseEvent) {
 }
 
 onMounted(() => {
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const advanceHeadline = () => {
-      headlineIndex.value = (headlineIndex.value + 1) % headlineRoles.length
+  const advanceHeadline = () => {
+    headlineIndex.value = (headlineIndex.value + 1) % headlineRoles.length
 
-      const nextDelay = headlineIndex.value === 3 ? 3000 : 2200
-      headlineTimer = window.setTimeout(advanceHeadline, nextDelay)
-    }
-
-    headlineTimer = window.setTimeout(advanceHeadline, 2200)
+    const nextDelay = headlineIndex.value === 3 ? 3000 : 2200
+    headlineTimer = window.setTimeout(advanceHeadline, nextDelay)
   }
+
+  headlineTimer = window.setTimeout(advanceHeadline, 2200)
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     headlineIndex.value = 0
@@ -774,7 +787,12 @@ const principles = [
 }
 
 .typewriter {
-  min-height: 1.5em;
+  min-height: 3em;
+}
+
+.typewriter__line {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .typewriter__cursor {
